@@ -353,7 +353,7 @@
 
     function resize(width, height) {
       const mobile = width < 720;
-      const density = Math.min(devicePixelRatio || 1, 1.35, Math.sqrt((mobile ? 520000 : 1100000) / (width * height)));
+      const density = Math.min(devicePixelRatio || 1, 1.35, Math.sqrt((mobile ? 350000 : 1100000) / (width * height)));
       const backingWidth = Math.max(1, Math.round(width * density));
       const backingHeight = Math.max(1, Math.round(height * density));
       if (flow && canvas.width === backingWidth && canvas.height === backingHeight) return;
@@ -364,14 +364,14 @@
       const dimensions = size => width > height
         ? [Math.round(size * Math.min(2.6, width / height)), size]
         : [size, Math.round(size * Math.min(2.6, height / width))];
-      quality = mobile ? 9 : 13;
-      const [columns, rows] = dimensions(mobile ? 72 : 100);
+      quality = mobile ? 7 : 13;
+      const [columns, rows] = dimensions(mobile ? 64 : 100);
       cell = [1 / columns, 1 / rows];
       flow = doubleTarget(columns, rows);
       pressure = doubleTarget(columns, rows);
       spin = makeTarget(columns, rows);
       divergence = makeTarget(columns, rows);
-      ink = doubleTarget(...dimensions(mobile ? 195 : 305));
+      ink = doubleTarget(...dimensions(mobile ? 165 : 305));
 
       mark(ink, [.18, .67], [.40, .04, .60], .15);
       mark(flow, [.18, .67], [19, -6, 0], .19);
@@ -427,11 +427,191 @@
       });
     }
 
+    function dispose() {
+      reset();
+      for (const { program } of Object.values(programs)) gl.deleteProgram(program);
+    }
+
+    return { resize, stroke, burst, step, show, dispose };
+  }
+
+  function createCanvasGlass(layer) {
+    const context = layer.getContext('2d');
+    if (!context) return null;
+
+    let columns = 0;
+    let rows = 0;
+    let field;
+    let next;
+    let image;
+    let pressure;
+    let pressureNext;
+    let divergence;
+
+    function resize(width, height) {
+      const resolution = width < 720 ? 65 : 82;
+      const scale = resolution / Math.min(width, height);
+      const nextColumns = Math.min(resolution * 3, Math.round(width * scale));
+      const nextRows = Math.min(resolution * 3, Math.round(height * scale));
+      if (columns === nextColumns && rows === nextRows) return;
+      columns = layer.width = nextColumns;
+      rows = layer.height = nextRows;
+      field = new Float32Array(columns * rows * 5);
+      next = new Float32Array(field.length);
+      pressure = new Float32Array(columns * rows);
+      pressureNext = new Float32Array(pressure.length);
+      divergence = new Float32Array(pressure.length);
+      image = context.createImageData(columns, rows);
+    }
+
+    function applyInk(point, radius, stamp) {
+      const centerX = point[0] * (columns - 1);
+      const centerY = point[1] * (rows - 1);
+      const minX = Math.max(0, Math.floor(centerX - radius));
+      const maxX = Math.min(columns - 1, Math.ceil(centerX + radius));
+      const minY = Math.max(0, Math.floor(centerY - radius));
+      const maxY = Math.min(rows - 1, Math.ceil(centerY + radius));
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          stamp((y * columns + x) * 5, x - centerX, y - centerY);
+        }
+      }
+    }
+
+    function deposit(index, horizontal, vertical, pigment, amount) {
+      field[index] = Math.max(-140, Math.min(140, field[index] + horizontal));
+      field[index + 1] = Math.max(-140, Math.min(140, field[index + 1] + vertical));
+      for (let channel = 0; channel < 3; channel++) {
+        field[index + 2 + channel] = Math.min(4.6, field[index + 2 + channel] + pigment[channel] * amount);
+      }
+    }
+
+    function stroke(point, dx, dy, pigment, amount) {
+      const radius = Math.max(2, Math.min(columns, rows) * (.032 + .012 * amount));
+      const u = dx * columns * 42;
+      const v = dy * rows * 42;
+      const swirl = Math.min(5, Math.hypot(u, v) * .09);
+      applyInk(point, radius * 2.7, (index, x, y) => {
+        const weight = Math.exp(-(x * x + y * y) / (radius * radius));
+        deposit(index, (u - y * swirl) * weight, (v + x * swirl) * weight, pigment, weight * .85 * amount);
+      });
+    }
+
+    function burst(point, pigment, progress, dt) {
+      const radius = (.019 + progress * .44) * rows;
+      const width = Math.max(1.4, rows * (.018 + progress * .02));
+      const strength = (1 - progress) ** .65 * dt * 60;
+      applyInk(point, radius * 1.15 + width * 3, (index, x, y) => {
+        const distance = Math.hypot(x, y);
+        if (!distance) return;
+        const angle = Math.atan2(y, x);
+        const crest = radius * (1 + .09 * Math.sin(angle * 7 + progress * 5));
+        const band = (distance - crest) / width;
+        const weight = Math.exp(-band * band) * strength;
+        const petals = .52 + .48 * Math.cos(angle * 11 - progress * 3);
+        const force = (23 + petals * 22) * weight / distance;
+        deposit(index, x * force, y * force, pigment, weight * (.37 + petals * .34));
+      });
+    }
+
+    function projectVelocity() {
+      for (let y = 1; y < rows - 1; y++) {
+        for (let x = 1; x < columns - 1; x++) {
+          const cell = y * columns + x;
+          const left = (cell - 1) * 5;
+          const right = (cell + 1) * 5;
+          const bottom = (cell - columns) * 5;
+          const top = (cell + columns) * 5;
+          divergence[cell] = .5 * (field[right] - field[left] + field[top + 1] - field[bottom + 1]);
+        }
+      }
+
+      for (let pass = 0; pass < 5; pass++) {
+        for (let y = 1; y < rows - 1; y++) {
+          for (let x = 1; x < columns - 1; x++) {
+            const cell = y * columns + x;
+            pressureNext[cell] = (pressure[cell - 1] + pressure[cell + 1]
+              + pressure[cell - columns] + pressure[cell + columns] - divergence[cell]) * .245;
+          }
+        }
+        [pressure, pressureNext] = [pressureNext, pressure];
+      }
+      for (let y = 1; y < rows - 1; y++) {
+        for (let x = 1; x < columns - 1; x++) {
+          const cell = y * columns + x;
+          const index = cell * 5;
+          field[index] -= pressure[cell + 1] - pressure[cell - 1];
+          field[index + 1] -= pressure[cell + columns] - pressure[cell - columns];
+        }
+      }
+    }
+
+    function step(dt) {
+      projectVelocity();
+      const velocityDecay = Math.exp(-dt * 1.6);
+      const inkDecay = Math.exp(-dt * 1.0);
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < columns; x++) {
+          const index = (y * columns + x) * 5;
+          const sx = Math.max(0, Math.min(columns - 1.001, x - field[index] * dt));
+          const sy = Math.max(0, Math.min(rows - 1.001, y - field[index + 1] * dt));
+          const left = Math.floor(sx);
+          const bottom = Math.floor(sy);
+          const tx = sx - left;
+          const ty = sy - bottom;
+          const a = (bottom * columns + left) * 5;
+          const b = a + columns * 5;
+          for (let channel = 0; channel < 5; channel++) {
+            const lower = field[a + channel] * (1 - tx) + field[a + 5 + channel] * tx;
+            const upper = field[b + channel] * (1 - tx) + field[b + 5 + channel] * tx;
+            next[index + channel] = (lower * (1 - ty) + upper * ty) * (channel < 2 ? velocityDecay : inkDecay);
+          }
+          if (x === 0 || x === columns - 1) next[index] = 0;
+          if (y === 0 || y === rows - 1) next[index + 1] = 0;
+        }
+      }
+      [field, next] = [next, field];
+    }
+
+    function show() {
+      const pixels = image.data;
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < columns; x++) {
+          const index = (y * columns + x) * 5;
+          const pixel = ((rows - 1 - y) * columns + x) * 4;
+          const red = field[index + 2];
+          const green = field[index + 3];
+          const blue = field[index + 4];
+          const highest = Math.max(red, green, blue);
+          if (highest < .009) {
+            pixels[pixel + 3] = 0;
+            continue;
+          }
+
+          // Keep accumulated ink saturated and bound its lightness behind the text.
+          const floor = Math.min(red, green, blue) * .83;
+          const scale = .82 / Math.max(.04, highest - floor);
+          const r = (red - floor) * scale + .05;
+          const g = (green - floor) * scale + .05;
+          const b = (blue - floor) * scale + .05;
+          const luma = .2126 * r ** 2.2 + .7152 * g ** 2.2 + .0722 * b ** 2.2;
+          const light = Math.min(1, (.133 / luma) ** (1 / 2.2)) * 255;
+          pixels[pixel] = r * light;
+          pixels[pixel + 1] = g * light;
+          pixels[pixel + 2] = b * light;
+          pixels[pixel + 3] = Math.min(.94, 1 - Math.exp(-highest * 1.7)) * 255;
+        }
+      }
+      context.putImageData(image, 0, 0);
+    }
+
     return { resize, stroke, burst, step, show };
   }
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let glass = null;
+  let canvasLayer;
+  let canvasGlass;
   let frame = 0;
   let clock = 0;
   let lastFrame = 0;
@@ -467,15 +647,15 @@
   function animate(now) {
     frame = 0;
     if (!glass) return;
+    for (const mark of queue.splice(0)) glass.stroke(...mark);
     if (motion.matches) {
       glass.show(0, 0);
       return;
     }
-    const dt = lastFrame ? Math.max(.008, Math.min((now - lastFrame) / 1000, .034)) : .016;
+    const dt = lastFrame ? Math.max(.008, Math.min((now - lastFrame) / 1000, .05)) : .016;
     lastFrame = now;
     const remaining = scrollProgress - sceneProgress;
     sceneProgress = Math.abs(remaining) > .001 ? sceneProgress + remaining * .13 : scrollProgress;
-    for (const mark of queue.splice(0)) glass.stroke(...mark);
     for (let i = bursts.length - 1; i >= 0; i--) {
       const burst = bursts[i];
       const progress = (now - burst.start) / 620;
@@ -504,31 +684,60 @@
   }
 
   function resize() {
-    cssWidth = canvas.clientWidth;
-    cssHeight = canvas.clientHeight;
-    if (!cssWidth || !cssHeight) return;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return;
+    if (width === cssWidth && height === cssHeight) return;
+    cssWidth = width;
+    cssHeight = height;
     measurePage();
-    if (!glass) return;
+    fitRenderer();
+  }
 
+  function fitRenderer() {
+    if (!glass || !cssWidth || !cssHeight) return;
     try {
       glass.resize(cssWidth, cssHeight);
-      activeUntil = motion.matches ? 0 : performance.now() + 3100;
+      if (!motion.matches && glass !== canvasGlass) activeUntil = performance.now() + 3100;
       schedule();
     } catch {
-      glass = null;
-      canvas.style.visibility = 'hidden';
+      if (glass === canvasGlass) {
+        canvasLayer.style.visibility = 'hidden';
+        glass = null;
+      } else {
+        glass.dispose();
+        useCanvasFallback();
+      }
     }
   }
 
+  function useCanvasFallback() {
+    canvas.style.visibility = 'hidden';
+    if (!canvasLayer) {
+      canvasLayer = document.createElement('canvas');
+      backdrop.append(canvasLayer);
+      canvasGlass = createCanvasGlass(canvasLayer);
+    }
+    glass = canvasGlass;
+    canvasLayer.style.visibility = glass ? 'visible' : 'hidden';
+    fitRenderer();
+  }
+
   function initialize() {
+    resize();
     try {
       glass = createGlass();
     } catch (error) {
       console.warn('Ink rendering unavailable:', error.message);
       glass = null;
     }
-    canvas.style.visibility = glass ? 'visible' : 'hidden';
-    resize();
+    if (glass) {
+      canvas.style.visibility = 'visible';
+      if (canvasLayer) canvasLayer.style.visibility = 'hidden';
+      fitRenderer();
+    } else {
+      useCanvasFallback();
+    }
   }
 
   function position(event) {
@@ -538,10 +747,9 @@
     ];
   }
 
-  function move(event) {
-    if (motion.matches || !event.isPrimary || !cssWidth || !cssHeight) return;
-    if (touch && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 9) touch = null;
-    const [x, y] = position(event);
+  function paint(contact) {
+    if (motion.matches || !cssWidth || !cssHeight) return;
+    const [x, y] = position(contact);
 
     if (!glass) {
       backdrop.style.setProperty('--ink-x', `${x * 100}%`);
@@ -576,37 +784,90 @@
   }
 
   function startBurst(event) {
-    if (!glass || motion.matches || !cssWidth || !cssHeight) return;
+    if (!glass || !cssWidth || !cssHeight) return;
     const now = performance.now();
     const point = position(event);
     const color = colorAfter(1.37);
-    if (bursts.length >= 5) bursts.shift();
-    bursts.push({ point, color, start: now });
     queue.push([point, 0, 0, color, 1.6]);
-    activeUntil = now + 3100;
+    if (!motion.matches) {
+      if (bursts.length >= 5) bursts.shift();
+      bursts.push({ point, color, start: now });
+      activeUntil = now + 3100;
+    }
     schedule();
   }
 
-  window.addEventListener('pointermove', move, { passive: true });
-  window.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || motion.matches) return;
+  function beginTouch(contact, source, id) {
+    touch = { x: contact.clientX, y: contact.clientY, start: performance.now(), moved: false, source, id };
+    previous = null;
+  }
+
+  function moveTouch(contact) {
+    if (Math.hypot(contact.clientX - touch.x, contact.clientY - touch.y) > 9) touch.moved = true;
+    paint(contact);
+  }
+
+  function finishTouch(contact) {
+    if (!touch.moved && performance.now() - touch.start < 430
+        && Math.hypot(contact.clientX - touch.x, contact.clientY - touch.y) <= 9) {
+      startBurst(contact);
+    }
+    endStroke();
+  }
+
+  function findTouch(list) {
+    return Array.from(list).find(contact => contact.identifier === touch.id);
+  }
+
+  // Touch events can keep reporting finger movement when the browser takes over a vertical scroll.
+  window.addEventListener('touchstart', event => {
+    if (event.touches.length === 1) {
+      const contact = event.touches[0];
+      beginTouch(contact, 'touch', contact.identifier);
+    } else {
+      endStroke();
+    }
+  }, { passive: true });
+  window.addEventListener('touchmove', event => {
+    if (touch?.source !== 'touch') return;
+    const contact = findTouch(event.touches);
+    if (contact) moveTouch(contact);
+  }, { passive: true });
+  window.addEventListener('touchend', event => {
+    if (touch?.source !== 'touch') return;
+    const contact = findTouch(event.changedTouches);
+    if (contact) finishTouch(contact);
+  }, { passive: true });
+  window.addEventListener('touchcancel', endStroke, { passive: true });
+
+  window.addEventListener('pointermove', event => {
+    if (!event.isPrimary) return;
     if (event.pointerType === 'touch') {
-      touch = { x: event.clientX, y: event.clientY, start: performance.now() };
-      previous = null;
+      if (touch?.source === 'pointer' && touch.id === event.pointerId) moveTouch(event);
+    } else {
+      paint(event);
+    }
+  }, { passive: true });
+  window.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || event.sourceCapabilities?.firesTouchEvents) return;
+    if (event.pointerType === 'touch') {
+      if (touch?.source !== 'touch') beginTouch(event, 'pointer', event.pointerId);
     } else {
       startBurst(event);
     }
   }, { passive: true });
   window.addEventListener('pointerup', event => {
-    if (!event.isPrimary || event.pointerType !== 'touch') return;
-    if (touch && performance.now() - touch.start < 430
-        && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) <= 9) {
-      startBurst(event);
+    if (event.isPrimary && event.pointerType === 'touch' && touch?.source === 'pointer'
+        && touch.id === event.pointerId) {
+      finishTouch(event);
     }
-    endStroke();
   }, { passive: true });
-  window.addEventListener('pointercancel', endStroke, { passive: true });
-  document.documentElement.addEventListener('pointerleave', endStroke);
+  window.addEventListener('pointercancel', event => {
+    if (event.pointerType !== 'touch' || touch?.source === 'pointer') endStroke();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', event => {
+    if (event.pointerType !== 'touch') endStroke();
+  });
   window.addEventListener('blur', endStroke);
   window.addEventListener('resize', resize);
   window.addEventListener('scroll', updateScroll, { passive: true });
@@ -636,11 +897,8 @@
     event.preventDefault();
     cancelAnimationFrame(frame);
     frame = 0;
-    queue.length = 0;
-    bursts.length = 0;
-    endStroke();
-    glass = null;
-    canvas.style.visibility = 'hidden';
+    lastFrame = 0;
+    useCanvasFallback();
   });
   canvas.addEventListener('webglcontextrestored', initialize);
   if (typeof ResizeObserver === 'function') {
