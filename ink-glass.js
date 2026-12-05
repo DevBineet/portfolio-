@@ -401,17 +401,19 @@
       flow.swap();
     }
 
-    function step(dt) {
-      render('curl', spin, { flow: flow.read, cell });
-      render('swirl', flow.write, { flow: flow.read, spin, cell, dt });
-      flow.swap();
-      render('divergence', divergence, { flow: flow.read, cell });
-      for (let i = 0; i < quality; i++) {
-        render('pressure', pressure.write, { source: pressure.read, divergence, cell });
-        pressure.swap();
+    function step(dt, interacting) {
+      if (interacting) {
+        render('curl', spin, { flow: flow.read, cell });
+        render('swirl', flow.write, { flow: flow.read, spin, cell, dt });
+        flow.swap();
+        render('divergence', divergence, { flow: flow.read, cell });
+        for (let i = 0; i < quality; i++) {
+          render('pressure', pressure.write, { source: pressure.read, divergence, cell });
+          pressure.swap();
+        }
+        render('project', flow.write, { flow: flow.read, pressure: pressure.read, cell });
+        flow.swap();
       }
-      render('project', flow.write, { flow: flow.read, pressure: pressure.read, cell });
-      flow.swap();
 
       function transport(field, decay) {
         render('transport', field.write, { flow: flow.read, source: field.read, cell, dt, decay });
@@ -447,6 +449,10 @@
     let pressure;
     let pressureNext;
     let divergence;
+    const currents = [
+      { x: .25, y: .61, phase: .4, color: [.35, .25, .82] },
+      { x: .72, y: .37, phase: 3.4, color: [.07, .62, .56] }
+    ];
 
     function resize(width, height) {
       const resolution = width < 720 ? 65 : 82;
@@ -546,8 +552,23 @@
       }
     }
 
-    function step(dt) {
-      projectVelocity();
+    function drift(time, dt) {
+      const radius = Math.min(columns, rows) * .093;
+      for (const { x, y, phase, color } of currents) {
+        const path = time * .55 + phase;
+        const center = [x + .17 * Math.sin(path), y + .14 * Math.cos(path * .77)];
+        const horizontal = Math.cos(path) * 6;
+        const vertical = -Math.sin(path * .77) * 4;
+        applyInk(center, radius * 2.3, (index, dx, dy) => {
+          const influence = Math.exp(-(dx * dx + dy * dy) / (radius * radius)) * dt;
+          deposit(index, (horizontal - dy * .45) * influence,
+            (vertical + dx * .45) * influence, color, .63 * influence);
+        });
+      }
+    }
+
+    function step(dt, interacting) {
+      if (interacting) projectVelocity();
       const velocityDecay = Math.exp(-dt * 1.6);
       const inkDecay = Math.exp(-dt * 1.0);
       for (let y = 0; y < rows; y++) {
@@ -605,17 +626,20 @@
       context.putImageData(image, 0, 0);
     }
 
-    return { resize, stroke, burst, step, show };
+    return { resize, stroke, burst, drift, step, show };
   }
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const idleSpeed = .4;
   let glass = null;
   let canvasLayer;
   let canvasGlass;
   let frame = 0;
+  let idleTimer = 0;
   let clock = 0;
   let lastFrame = 0;
   let activeUntil = 0;
+  let speed = idleSpeed;
   let scrollProgress = 0;
   let sceneProgress = 0;
   let pageRange = 1;
@@ -641,18 +665,31 @@
   }
 
   function schedule() {
+    if (idleTimer) {
+      clearTimeout(idleTimer);
+      idleTimer = 0;
+    }
     if (glass && !frame && !document.hidden) frame = requestAnimationFrame(animate);
+  }
+
+  function stopFrames() {
+    clearTimeout(idleTimer);
+    cancelAnimationFrame(frame);
+    idleTimer = 0;
+    frame = 0;
+    lastFrame = 0;
   }
 
   function animate(now) {
     frame = 0;
-    if (!glass) return;
+    if (!glass || document.hidden) return;
     for (const mark of queue.splice(0)) glass.stroke(...mark);
     if (motion.matches) {
       glass.show(0, 0);
       return;
     }
-    const dt = lastFrame ? Math.max(.008, Math.min((now - lastFrame) / 1000, .05)) : .016;
+    const interacting = now < activeUntil;
+    const dt = lastFrame ? Math.min((now - lastFrame) / 1000, interacting ? .05 : .1) : .016;
     lastFrame = now;
     const remaining = scrollProgress - sceneProgress;
     sceneProgress = Math.abs(remaining) > .001 ? sceneProgress + remaining * .13 : scrollProgress;
@@ -662,13 +699,14 @@
       if (progress >= 1) bursts.splice(i, 1);
       else glass.burst(burst.point, burst.color, Math.max(progress, 0), dt);
     }
-    if (now < activeUntil) {
-      clock += dt;
-      glass.step(dt);
-    }
+    speed = interacting ? 1 : idleSpeed + (speed - idleSpeed) * Math.exp(-dt * 3);
+    const simulationTime = dt * speed;
+    clock += simulationTime;
+    if (!interacting) glass.drift?.(clock, simulationTime);
+    glass.step(simulationTime, interacting);
     glass.show(sceneProgress, clock);
-    if (now < activeUntil || sceneProgress !== scrollProgress) schedule();
-    else lastFrame = 0;
+    if (interacting || sceneProgress !== scrollProgress) schedule();
+    else idleTimer = setTimeout(schedule, cssWidth < 720 ? 48 : 33);
   }
 
   function updateScroll() {
@@ -698,7 +736,6 @@
     if (!glass || !cssWidth || !cssHeight) return;
     try {
       glass.resize(cssWidth, cssHeight);
-      if (!motion.matches && glass !== canvasGlass) activeUntil = performance.now() + 3100;
       schedule();
     } catch {
       if (glass === canvasGlass) {
@@ -873,9 +910,7 @@
   window.addEventListener('scroll', updateScroll, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      lastFrame = 0;
+      stopFrames();
       queue.length = 0;
       bursts.length = 0;
       endStroke();
@@ -890,14 +925,13 @@
     backdrop.style.removeProperty('--ink-x');
     backdrop.style.removeProperty('--ink-y');
     activeUntil = 0;
-    lastFrame = 0;
+    speed = idleSpeed;
+    stopFrames();
     schedule();
   });
   canvas.addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    cancelAnimationFrame(frame);
-    frame = 0;
-    lastFrame = 0;
+    stopFrames();
     useCanvasFallback();
   });
   canvas.addEventListener('webglcontextrestored', initialize);
