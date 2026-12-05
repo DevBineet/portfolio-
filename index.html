@@ -3,66 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>portfolio</title>
+<title>Binit — Software &amp; Hardware</title>
+<meta name="description" content="Binit's portfolio of software, embedded systems, and creative coding projects.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg: #0B120F;
-    --bg-2: #0E1613;
-    --surface: #131E19;
-    --surface-2: #182620;
-    --border: #223229;
-    --border-strong: #2E4436;
-    --text: #EAF0EC;
-    --text-soft: #B7C4BC;
-    --text-mute: #6F8579;
-    --copper: #D9A867;
-    --copper-dim: #8A6A3F;
-    --trace: #7FDBC4;
-    --trace-dim: #3E6459;
+    color-scheme: dark;
+    --bg: #090909;
+    --surface: #141414eb;
+    --surface-2: #1e1e1e;
+    --border: #292929;
+    --border-strong: #444;
+    --text: #f7f7f7;
+    --text-soft: #ececec;
+    --text-mute: #aaa;
+    --accent: #f7f7f7;
+    --accent-dim: #777;
     --radius: 10px;
-    --maxw: 1080px;
+    --maxw: 1190px;
   }
   *{ box-sizing: border-box; }
   html{ scroll-behavior: smooth; }
   body{
     margin:0;
+    isolation: isolate;
     background: var(--bg);
     color: var(--text);
     font-family: 'Inter', sans-serif;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
   }
-  ::selection{ background: var(--copper); color: #0B120F; }
+  ::selection{ background: var(--accent); color: var(--bg); }
 
   h1,h2,h3{
     font-family: 'Space Grotesk', sans-serif;
     margin: 0;
     letter-spacing: -0.01em;
   }
-  .mono{ font-family: 'JetBrains Mono', monospace; }
   a{ color: inherit; text-decoration: none; }
 
   .wrap{ max-width: var(--maxw); margin: 0 auto; padding: 0 32px; }
   @media (max-width: 640px){ .wrap{ padding: 0 20px; } }
 
-  /* background PCB texture */
-  .pcb-bg{
+  .ink-backdrop{
     position: fixed; inset: 0; z-index: -1;
-    background-image:
-      linear-gradient(var(--border) 1px, transparent 1px),
-      linear-gradient(90deg, var(--border) 1px, transparent 1px);
-    background-size: 44px 44px;
-    opacity: 0.12;
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%);
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at var(--ink-x, 36%) var(--ink-y, 40%), #48305e55, transparent 58%),
+      url("ink-glass-still.jpg") center / cover no-repeat,
+      var(--bg);
   }
+  .ink-backdrop::after{
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, #09090924, transparent 28%, #09090918 70%, #09090965);
+  }
+  #ink-glass{ display: block; width: 100%; height: 100%; }
 
   /* nav */
   header{
     position: sticky; top: 0; z-index: 50;
-    background: rgba(11,18,15,0.85);
+    background: #090909d9;
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
@@ -75,79 +77,75 @@
     font-size: 15px; font-weight: 600; color: var(--text);
     display:flex; align-items:center; gap: 8px;
   }
-  .logo .dot{ width:7px; height:7px; border-radius:50%; background: var(--trace); box-shadow: 0 0 8px var(--trace); }
-  .nav-links{ display:flex; gap: 28px; }
+  .logo .dot{ width:7px; height:7px; border-radius:50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .nav-links{ display:flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 24px; }
   .nav-links a{
     font-size: 13.5px; color: var(--text-soft); font-family:'JetBrains Mono',monospace;
     transition: color .2s;
   }
-  .nav-links a:hover{ color: var(--trace); }
-  .nav-links a::before{ content: attr(data-idx); color: var(--copper-dim); margin-right: 5px; }
-  @media (max-width: 700px){ .nav-links{ display:none; } }
+  .nav-links a:hover, .nav-links a:focus-visible{ color: var(--accent); }
+  @media (max-width: 700px){
+    nav{ gap: 14px; padding: 12px 20px; }
+    .nav-links{ gap: 4px 12px; }
+    .nav-links a{ font-size: .78rem; }
+    .nav-secondary{ display: none; }
+  }
 
   /* hero */
-  .hero{ padding: 110px 0 90px; position: relative; }
+  .hero{
+    border: 0;
+    min-height: min(740px, calc(100svh - 100px));
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+    padding: 72px 0 84px;
+  }
+  .hero-copy{ position: relative; isolation: isolate; max-width: 100%; }
+  .hero-copy::before{
+    content: ''; position: absolute; inset: -3.5rem -8rem -3.5rem -7rem; z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 44% 52%, #09090993 17%, #09090964 42%, transparent 73%);
+  }
   .eyebrow{
-    font-family:'JetBrains Mono', monospace; font-size: 13px; color: var(--trace);
-    display:flex; align-items:center; gap:10px; margin-bottom: 22px;
+    font-family:'JetBrains Mono', monospace; font-size: 13px; color: var(--accent);
+    display:flex; align-items:center; gap:10px; margin-bottom: 20px; letter-spacing: .08em;
   }
-  .eyebrow::before{ content:''; width: 22px; height: 1px; background: var(--trace-dim); }
+  .eyebrow::before{ content:''; width: 20px; height: 1px; background: var(--accent); }
   .hero h1{
-    font-size: clamp(48px, 8vw, 84px);
-    font-weight: 700; line-height: 0.98; color: var(--text);
+    font-size: clamp(6rem, 15.5vw, 13.5rem);
+    font-weight: 700; line-height: .86; letter-spacing: -.102em; color: var(--text);
   }
-  .hero h1 .accent{ color: var(--copper); }
+  .hero h1 .accent{ color: #c5c5c5; }
+  .hero-age{
+    margin: 18px 0 0;
+    color: var(--accent);
+    font: 400 .875rem/1.5 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
   .hero-role{
-    font-size: clamp(18px, 2.4vw, 24px); color: var(--text-soft);
-    margin-top: 18px; font-weight: 400; max-width: 560px;
+    font-size: clamp(1.05rem, 2vw, 1.25rem); color: var(--text-soft);
+    margin: 18px 0 0; max-width: 33ch;
+    text-shadow: 0 1px 12px var(--bg);
   }
-  .terminal{
-    margin-top: 40px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    max-width: 560px;
-    overflow: hidden;
-  }
-  .terminal-bar{
-    display:flex; align-items:center; gap:7px;
-    padding: 10px 14px; border-bottom: 1px solid var(--border);
-    background: var(--surface-2);
-  }
-  .terminal-bar span{ width:9px; height:9px; border-radius:50%; background: var(--border-strong); }
-  .terminal-bar .label{
-    margin-left: 8px; font-family:'JetBrains Mono',monospace; font-size: 11px; color: var(--text-mute);
-  }
-  .terminal-body{
-    padding: 16px 18px; font-family:'JetBrains Mono', monospace; font-size: 13.5px;
-    color: var(--text-soft); min-height: 108px;
-  }
-  .terminal-body .line{ margin: 0 0 6px; }
-  .terminal-body .prompt{ color: var(--trace); }
-  .terminal-body .val{ color: var(--text); }
-  .cursor{
-    display:inline-block; width: 7px; height: 15px; background: var(--trace);
-    vertical-align: middle; animation: blink 1s step-end infinite; margin-left: 2px;
-  }
-  @keyframes blink{ 50%{ opacity: 0; } }
-
-  .hero-cta{ display:flex; gap: 14px; margin-top: 36px; flex-wrap: wrap; }
+  .hero-cta{ display:flex; gap: 14px; margin-top: 28px; flex-wrap: wrap; }
   .btn{
     font-family:'JetBrains Mono', monospace; font-size: 13.5px;
     padding: 12px 22px; border-radius: 7px; border: 1px solid var(--border-strong);
     transition: all .2s; display:inline-flex; align-items:center; gap:8px;
   }
-  .btn-primary{ background: var(--copper); color: #16110A; border-color: var(--copper); font-weight: 600; }
-  .btn-primary:hover{ background: #E8BB84; }
-  .btn-ghost{ color: var(--text-soft); }
-  .btn-ghost:hover{ border-color: var(--trace-dim); color: var(--trace); }
+  .btn-primary{ background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .btn-primary:hover{ background: #ddd; }
+  .btn-ghost{ color: var(--text); background: #090909a8; }
+  .btn-ghost:hover{ border-color: var(--accent-dim); color: var(--accent); }
+  @media (max-width: 700px){
+    .hero{ min-height: min(690px, calc(100svh - 108px)); padding: 54px 0 65px; }
+    .hero h1{ font-size: clamp(5rem, 20vw, 8rem); }
+    .hero-copy::before{ inset: -3rem -1.25rem -3rem -4rem; }
+  }
 
   /* section shared */
-  section{ padding: 90px 0; border-top: 1px solid var(--border); position: relative; }
+  section{ padding: clamp(52px, 7vw, 90px) 0; border-top: 1px solid var(--border); position: relative; scroll-margin-top: 74px; }
   .section-head{ display:flex; align-items: baseline; gap: 16px; margin-bottom: 44px; }
-  .section-num{ font-family:'JetBrains Mono',monospace; color: var(--copper-dim); font-size: 14px; }
-  .section-head h2{ font-size: clamp(26px, 4vw, 34px); color: var(--text); }
-  .section-sub{ color: var(--text-mute); font-size: 14.5px; margin-top: 10px; max-width: 520px; }
+  .section-head h2{ font-size: clamp(2.1rem, 4.6vw, 4rem); line-height: 1; letter-spacing: -.06em; color: var(--text); }
+  .section-sub{ color: var(--text-soft); font-size: 1rem; margin-top: 10px; max-width: 520px; }
 
   /* about */
   .about-grid{ display:grid; grid-template-columns: 1.3fr 1fr; gap: 56px; align-items: start; }
@@ -160,9 +158,9 @@
   }
   .pad::before{
     content:''; position:absolute; top:10px; right:10px; width:5px; height:5px;
-    border-radius:50%; background: var(--trace-dim);
+    border-radius:50%; background: var(--accent-dim);
   }
-  .pad .num{ font-family:'Space Grotesk',sans-serif; font-size: 26px; font-weight: 600; color: var(--copper); }
+  .pad .num{ font-family:'Space Grotesk',sans-serif; font-size: 26px; font-weight: 600; color: var(--accent); }
   .pad .label{ font-family:'JetBrains Mono',monospace; font-size: 11.5px; color: var(--text-mute); margin-top: 4px; }
 
   /* skills */
@@ -173,7 +171,7 @@
     padding: 22px;
   }
   .skill-card h3{
-    font-family:'JetBrains Mono',monospace; font-size: 13px; color: var(--trace);
+    font-family:'JetBrains Mono',monospace; font-size: 13px; color: var(--accent);
     text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;
   }
   .chip-row{ display:flex; flex-wrap: wrap; gap: 8px; }
@@ -188,22 +186,25 @@
   .project-card{
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 26px; display:flex; flex-direction: column; height: 100%;
-    transition: border-color .2s, transform .2s;
+    transition: border-color .2s, background .2s;
   }
-  .project-card:hover{ border-color: var(--trace-dim); transform: translateY(-2px); }
+  .project-card:hover, .project-card:focus-within{
+    border-color: var(--accent-dim);
+    background: var(--surface-2);
+  }
   .project-top{ display:flex; justify-content: space-between; align-items:flex-start; margin-bottom: 14px; }
-  .project-card h3{ font-size: 19px; color: var(--text); }
+  .project-card h3{ font-size: clamp(1.3rem, 2.3vw, 1.75rem); color: var(--text); }
   .project-links{ display:flex; gap: 10px; }
   .project-links a{
     font-family:'JetBrains Mono',monospace; font-size: 11.5px; color: var(--text-mute);
     border: 1px solid var(--border-strong); border-radius: 5px; padding: 5px 9px;
   }
-  .project-links a:hover{ color: var(--trace); border-color: var(--trace-dim); }
-  .project-card p{ color: var(--text-soft); font-size: 14.5px; margin: 0 0 18px; flex-grow: 1; }
+  .project-links a:hover{ color: var(--accent); border-color: var(--accent-dim); }
+  .project-card p{ color: var(--text-soft); font-size: 1rem; margin: 0 0 18px; flex-grow: 1; }
   .tag-row{ display:flex; flex-wrap:wrap; gap: 7px; }
   .tag{
-    font-family:'JetBrains Mono',monospace; font-size: 11px; color: var(--copper);
-    background: rgba(217,168,103,0.08); border: 1px solid rgba(217,168,103,0.25);
+    font-family:'JetBrains Mono',monospace; font-size: 11px; color: var(--accent);
+    border: 1px solid var(--border-strong);
     border-radius: 5px; padding: 4px 8px;
   }
 
@@ -217,40 +218,40 @@
     transition: border-color .25s ease, box-shadow .25s ease, transform .2s ease, background .25s ease;
   }
   .cp-card:hover, .cp-card:focus-visible{
-    border-color: var(--trace);
-    box-shadow: 0 0 0 1px var(--trace-dim), 0 0 26px rgba(127,219,196,0.22), inset 0 0 20px rgba(127,219,196,0.04);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent-dim);
     transform: translateY(-2px);
     background: var(--surface-2);
   }
-  .cp-card:hover .cp-plat, .cp-card:focus-visible .cp-plat{ border-color: var(--trace); color: var(--trace); }
+  .cp-card:hover .cp-plat, .cp-card:focus-visible .cp-plat{ border-color: var(--accent); color: var(--accent); }
   .cp-open{
     position:absolute; top:14px; right:16px; font-family:'JetBrains Mono',monospace; font-size: 11px;
     color: var(--text-mute); opacity: 0; transform: translate(-4px,4px); transition: opacity .2s ease, transform .2s ease;
   }
-  .cp-card:hover .cp-open, .cp-card:focus-visible .cp-open{ opacity: 1; transform: translate(0,0); color: var(--trace); }
+  .cp-card:hover .cp-open, .cp-card:focus-visible .cp-open{ opacity: 1; transform: translate(0,0); color: var(--accent); }
   .cp-plat{
     width: 46px; height: 46px; border-radius: 8px; flex-shrink: 0;
     display:flex; align-items:center; justify-content:center;
     background: var(--surface-2); border: 1px solid var(--border-strong);
-    font-family:'Space Grotesk',sans-serif; font-weight: 700; font-size: 15px; color: var(--copper);
+    font-family:'Space Grotesk',sans-serif; font-weight: 700; font-size: 15px; color: var(--accent);
     transition: border-color .25s ease, color .25s ease;
   }
   .cp-info .cp-handle{ font-family:'JetBrains Mono',monospace; font-size: 15px; color: var(--text); margin-bottom: 2px; }
   .cp-info .cp-site{ font-family:'JetBrains Mono',monospace; font-size: 11.5px; color: var(--text-mute); margin-bottom: 8px; }
   .cp-info .cp-rating{ font-size: 13.5px; color: var(--text-soft); }
-  .cp-info .cp-rating b{ color: var(--trace); font-weight: 600; }
+  .cp-info .cp-rating b{ color: var(--accent); font-weight: 600; }
   .cp-retry{
-    background:none; border:1px solid var(--border-strong); color: var(--trace); cursor:pointer;
+    background:none; border:1px solid var(--border-strong); color: var(--accent); cursor:pointer;
     font-family:'JetBrains Mono',monospace; font-size: 11px; padding: 3px 8px; border-radius: 5px;
     margin-left: 8px; transition: border-color .15s, color .15s;
   }
-  .cp-retry:hover{ border-color: var(--trace); }
+  .cp-retry:hover{ border-color: var(--accent); }
   .hackathon-strip{
     border: 1px dashed var(--border-strong); border-radius: var(--radius);
     padding: 26px; text-align: center;
   }
   .hackathon-strip p{ color: var(--text-mute); font-size: 13.5px; margin: 0; font-family:'JetBrains Mono',monospace; }
-  .hackathon-strip p .hl{ color: var(--copper); }
+  .hackathon-strip p .hl{ color: var(--accent); }
 
   /* live cp stats */
   .cp-card{ align-items:flex-start; }
@@ -268,19 +269,19 @@
     transition: border-color .25s ease, box-shadow .25s ease;
   }
   .heatmap-block:hover{
-    border-color: var(--trace-dim);
-    box-shadow: 0 0 22px rgba(127,219,196,0.12);
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 18px #fff1;
   }
   .heatmap-head{ display:flex; align-items:center; justify-content:space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 4px; }
-  .heatmap-title{ font-family:'JetBrains Mono',monospace; font-size: 12.5px; color: var(--trace); text-transform: uppercase; letter-spacing: 0.06em; }
+  .heatmap-title{ font-family:'JetBrains Mono',monospace; font-size: 12.5px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
   .year-tabs{ display:flex; gap: 6px; flex-wrap: wrap; }
   .year-tab{
     font-family:'JetBrains Mono',monospace; font-size: 11.5px; color: var(--text-mute);
     background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px;
     padding: 4px 10px; cursor: pointer; transition: all .15s; line-height: 1.4;
   }
-  .year-tab:hover{ color: var(--trace); border-color: var(--trace-dim); }
-  .year-tab.active{ color: #16110A; background: var(--copper); border-color: var(--copper); font-weight:600; }
+  .year-tab:hover{ color: var(--accent); border-color: var(--accent-dim); }
+  .year-tab.active{ color: var(--bg); background: var(--accent); border-color: var(--accent); font-weight:600; }
   .heatmap-summary{ font-family:'JetBrains Mono',monospace; font-size: 11.5px; color: var(--text-mute); margin: 10px 0 12px; }
   .heatmap-scroll{ overflow-x: auto; padding-bottom: 4px; position: relative; }
   .heatmap-inner{ display:inline-flex; flex-direction: column; gap: 6px; }
@@ -302,11 +303,11 @@
     width: 11px; height: 11px; border-radius: 2px; background: var(--surface-2);
     border: 1px solid var(--border); cursor: default; transition: outline .1s;
   }
-  .hm-cell.has-data:hover{ outline: 1.5px solid var(--trace); outline-offset: 1px; }
-  .hm-cell.l1{ background: var(--trace-dim); border-color: var(--trace-dim); opacity: .5; }
-  .hm-cell.l2{ background: var(--trace-dim); border-color: var(--trace-dim); opacity: .85; }
-  .hm-cell.l3{ background: var(--trace); border-color: var(--trace); opacity: .85; }
-  .hm-cell.l4{ background: var(--trace); border-color: var(--trace); opacity: 1; box-shadow: 0 0 6px rgba(127,219,196,0.45); }
+  .hm-cell.has-data:hover{ outline: 1.5px solid var(--accent); outline-offset: 1px; }
+  .hm-cell.l1{ background: var(--accent-dim); border-color: var(--accent-dim); opacity: .5; }
+  .hm-cell.l2{ background: var(--accent-dim); border-color: var(--accent-dim); opacity: .85; }
+  .hm-cell.l3{ background: var(--accent); border-color: var(--accent); opacity: .85; }
+  .hm-cell.l4{ background: var(--accent); border-color: var(--accent); opacity: 1; }
 
   .hm-tooltip{
     position: fixed; z-index: 200; pointer-events: none;
@@ -316,7 +317,7 @@
     transition: opacity .12s ease; white-space: nowrap;
   }
   .hm-tooltip.show{ opacity: 1; }
-  .hm-tooltip .hm-tt-count{ color: var(--trace); font-weight: 600; }
+  .hm-tooltip .hm-tt-count{ color: var(--accent); font-weight: 600; }
   .hm-tooltip .hm-tt-date{ color: var(--text-mute); margin-top: 2px; }
   @media (max-width: 640px){ .heatmap-block{ padding: 18px 16px; } }
 
@@ -324,15 +325,15 @@
   .timeline{ position: relative; padding-left: 28px; }
   .timeline::before{
     content:''; position:absolute; left: 4px; top: 6px; bottom: 6px; width: 1px;
-    background: linear-gradient(var(--trace-dim), var(--border));
+    background: linear-gradient(var(--accent-dim), var(--border));
   }
   .t-item{ position: relative; padding-bottom: 40px; }
   .t-item:last-child{ padding-bottom: 0; }
   .t-item::before{
     content:''; position:absolute; left: -28px; top: 4px; width: 9px; height: 9px;
-    border-radius: 50%; background: var(--bg); border: 2px solid var(--trace);
+    border-radius: 50%; background: var(--bg); border: 2px solid var(--accent);
   }
-  .t-date{ font-family:'JetBrains Mono',monospace; font-size: 12px; color: var(--copper-dim); margin-bottom: 6px; }
+  .t-date{ font-family:'JetBrains Mono',monospace; font-size: 12px; color: var(--text-mute); margin-bottom: 6px; }
   .t-item h3{ font-size: 17px; color: var(--text); margin-bottom: 4px; }
   .t-item .t-org{ color: var(--text-mute); font-size: 13.5px; margin-bottom: 8px; }
   .t-item p{ color: var(--text-soft); font-size: 14.5px; margin: 0; max-width: 540px; }
@@ -349,66 +350,56 @@
   footer{ padding: 36px 0 50px; text-align:center; }
   footer p{ color: var(--text-mute); font-family:'JetBrains Mono',monospace; font-size: 12px; }
 
-  .reveal{ opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
-  .reveal.in{ opacity: 1; transform: translateY(0); }
-
   @media (prefers-reduced-motion: reduce){
     html{ scroll-behavior: auto; }
-    .reveal{ opacity: 1; transform: none; transition: none; }
-    .cursor{ animation: none; }
+    .btn, .project-card, .cp-card, .cp-open, .loading-dots::after { transition: none; animation: none; }
+    .cp-card:hover, .cp-card:focus-visible{ transform: none; }
   }
 
-  a:focus-visible, button:focus-visible{ outline: 2px solid var(--trace); outline-offset: 2px; }
+  a:focus-visible, button:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
+<script src="ink-glass.js" defer></script>
 </head>
 <body>
 
-<div class="pcb-bg"></div>
+<div class="ink-backdrop" aria-hidden="true"><canvas id="ink-glass"></canvas></div>
 <div class="hm-tooltip" id="hmTooltip"></div>
 
 <header>
   <nav>
-    <div class="logo"><span class="dot"></span>Binit<span style="color:var(--text-mute)">.dev</span></div>
+    <a class="logo" href="#home"><span class="dot" aria-hidden="true"></span>Binit<span style="color:var(--text-mute)">.dev</span></a>
     <div class="nav-links">
-      <a href="#about" data-idx="01">about</a>
-      <a href="#skills" data-idx="02">skills</a>
-      <a href="#projects" data-idx="03">projects</a>
-      <a href="#achievements" data-idx="04">achievements</a>
-      <a href="#experience" data-idx="05">experience</a>
-      <a href="#contact" data-idx="06">contact</a>
+      <a href="#about">About</a>
+      <a class="nav-secondary" href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+      <a href="#achievements">Activity</a>
+      <a class="nav-secondary" href="#experience">Education</a>
+      <a href="#contact">Contact</a>
     </div>
   </nav>
 </header>
 
 <main class="wrap">
 
-  <section class="hero" style="border-top:none; padding-top: 90px;">
-    <div class="eyebrow">SYSTEM ONLINE</div>
-    <h1>Binit<span class="accent">.</span></h1>
-    <div id="age-display" class="mono" style="margin-top:16px; color:var(--trace); font-size:14px;">I am loading...</div>
-    <p class="hero-role">Computer Science Engineering student at PDEU — I build things at the intersection of hardware and software, from embedded firmware to full-stack apps.</p>
-    <div class="terminal">
-      <div class="terminal-bar">
-        <span></span><span></span><span></span>
-        <span class="label">whoami.sh</span>
-      </div>
-      <div class="terminal-body" id="termBody">
-        <p class="line"><span class="prompt">$</span> <span class="val" id="typeTarget"></span><span class="cursor"></span></p>
-      </div>
-    </div>
+  <section class="hero" id="home">
+    <div class="hero-copy">
+      <div class="eyebrow">Hardware &amp; software</div>
+      <h1>Binit<span class="accent">.</span></h1>
+      <p class="hero-age" id="hero-age" hidden>≈ <span id="age-value"></span> years old</p>
+      <p class="hero-role">I study computer science engineering at PDEU and build everything from embedded firmware to full-stack apps.</p>
 
-    <div class="hero-cta">
-      <a class="btn btn-primary" href="#projects">View projects</a>
-      <a class="btn btn-ghost" href="#contact">Get in touch</a>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#projects">View projects</a>
+        <a class="btn btn-ghost" href="#contact">Get in touch</a>
+      </div>
     </div>
   </section>
 
   <section id="about">
     <div class="section-head">
-      <span class="section-num mono">01</span>
       <h2>About</h2>
     </div>
-    <div class="about-grid reveal">
+    <div class="about-grid">
       <div class="about-text">
         <p>Computer Science Engineer passionate about software optimization, systems efficiency, and clean code. I focus on solving core computing challenges and writing high-performance software that scales efficiently.</p>
         <p>Outside coursework, I like picking apart how things are actually built: reverse-engineering small protocols, tinkering with microcontrollers, and shipping side projects that are more useful finished than perfect. Currently exploring embedded systems, computer networks, and backend development.</p>
@@ -424,10 +415,9 @@
 
   <section id="skills">
     <div class="section-head">
-      <span class="section-num mono">02</span>
       <h2>Skills</h2>
     </div>
-    <div class="skill-groups reveal">
+    <div class="skill-groups">
       <div class="skill-card">
         <h3>Languages</h3>
         <div class="chip-row">
@@ -454,51 +444,45 @@
 
   <section id="projects">
     <div class="section-head">
-      <span class="section-num mono">03</span>
       <h2>Projects</h2>
     </div>
     <p class="section-sub" style="margin-top:-28px; margin-bottom: 36px;">A few things I've built and broken along the way.</p>
 
-    <div class="project-grid reveal">
-      <div class="project-grid reveal">
+    <div class="project-grid">
       <div class="project-card">
         <div class="project-top">
           <h3>Anamorphic Cloud</h3>
           <div class="project-links">
-            <a href="AnamorphicCloud.html">demo</a>
+            <a href="AnamorphicCloud.html">Open demo</a>
           </div>
         </div>
-        <p>A Anamorphic Cloud Video renderer which plays Bad Apple at 30FPS, where each cloud contains 30 frames in it, at a specifc angle these clouds forms the entire video!</p>
+        <p>A video renderer that stores 30 frames of Bad Apple in each 3D point cloud. The frames come into view as the camera changes angle.</p>
         <div class="tag-row">
-          <!--<span class="tag"></span>--><span class="tag">ThreeJS</span><span class="tag"><!--<span class="tag">Firebase</span>-->
+          <span class="tag">Three.js</span>
         </div>
       </div>
       <div class="project-card">
         <div class="project-top">
           <h3>Wordle-Bot</h3>
           <div class="project-links">
-            <a href="https://github.com/DevBineet/Wordle-Solver">code</a>
-            <!--<a href="#">demo</a>-->
+            <a href="https://github.com/DevBineet/Wordle-Solver">View code</a>
           </div>
         </div>
-        <p>A Python based wordle bot solver using basic evaluation function currently making it better bit by bit.</p>
+        <p>A Python Wordle solver that uses an evaluation function to choose guesses and narrow down the possible answers.</p>
         <div class="tag-row">
-          <!--<span class="tag"></span>--><span class="tag">Python</span><span class="tag">Evaluation</span><!--<span class="tag">Firebase</span>-->
+          <span class="tag">Python</span><span class="tag">Evaluation</span>
         </div>
       </div>
-
-      
     </div>
   </section>
 
   <section id="achievements">
     <div class="section-head">
-      <span class="section-num mono">04</span>
       <h2>Achievements</h2>
     </div>
     <p class="section-sub" style="margin-top:-28px; margin-bottom: 36px;">Some Competitive programming stats cause thats what I love to do in my free time.</p>
 
-    <div class="achieve-grid reveal">
+    <div class="achieve-grid">
       <a class="cp-card" href="https://codeforces.com/profile/devbineet" target="_blank" rel="noopener noreferrer" aria-label="Open devbineet's Codeforces profile">
         <span class="cp-open">open ↗</span>
         <div class="cp-plat">CF</div>
@@ -525,7 +509,7 @@
       <p>No hackathon wins listed yet — <span class="hl">add yours here once you've got one 🏆</span></p>
     </div>-->
 
-    <div class="heatmap-section reveal">
+    <div class="heatmap-section">
       <div class="heatmap-block">
         <div class="heatmap-head">
           <h3 class="heatmap-title">Codeforces activity</h3>
@@ -563,11 +547,10 @@
 
   <section id="experience">
     <div class="section-head">
-      <span class="section-num mono">05</span>
       <h2>Experience &amp; education</h2>
     </div>
 
-    <div class="timeline reveal">
+    <div class="timeline">
       <div class="t-item">
         <div class="t-date">2026 — Present</div>
         <h3>B.Tech, Computer Science Engineering</h3>
@@ -596,7 +579,7 @@
   </section>
 
   <section id="contact" style="padding-bottom: 60px;">
-    <div class="contact-box reveal">
+    <div class="contact-box">
       <div class="eyebrow" style="justify-content:center;">OPEN TO OPPORTUNITIES</div>
       <h2>Let's build something.</h2>
       <p>Open to engineering opportunities and technical collaborations. Reach out below.</p>
@@ -616,44 +599,29 @@
 </footer>
 
 <script>
-  const target = "cat /about/binit.txt";
-  const el = document.getElementById('typeTarget');
-  // Live age counter (DOB: 16 June 2008, 14:32:18 IST)
-  const ageElement = document.getElementById("age-display");
-  const birthTime = new Date("2008-06-16T14:32:18+05:30").getTime();
-  const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.2425; // average year incl. leap years
+  (() => {
+    const counter = document.getElementById('hero-age');
+    const value = document.getElementById('age-value');
+    // Estimate from the middle of the birth month.
+    const birthMonthMidpoint = Date.UTC(2008, 5, 15, 12);
+    const millisecondsPerYear = 365.2425 * 86400000;
+    let timer;
 
-  function updateAge() {
-    const years = (Date.now() - birthTime) / MS_PER_YEAR;
-    ageElement.textContent = `I am ${years.toFixed(15)} years old`;
-  }
-  updateAge();
-  setInterval(updateAge, 50);
-
-  let i = 0;
-  function type(){
-    if(i <= target.length){
-      el.textContent = target.slice(0, i);
-      i++;
-      setTimeout(type, 55);
-    } else {
-      setTimeout(()=>{
-        el.innerHTML = target + '<br><span style="color:var(--text)">Computer Science Engineer, PDEU — engineering at the systems level, optimizing for performance.</span>';
-      }, 500);
+    function tick() {
+      value.textContent = ((Date.now() - birthMonthMidpoint) / millisecondsPerYear).toFixed(8);
     }
-  }
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    el.innerHTML = target + '<br><span style="color:var(--text)">Computer Science Engineer, PDEU — engineering at the systems level, optimizing for performance.</span>';
-  } else {
-    type();
-  }
 
-  const observer = new IntersectionObserver((entries)=>{
-    entries.forEach(entry=>{
-      if(entry.isIntersecting){ entry.target.classList.add('in'); }
-    });
-  }, { threshold: 0.15 });
-  document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+    function syncCounter() {
+      clearInterval(timer);
+      if (document.hidden) return;
+      tick();
+      counter.hidden = false;
+      timer = setInterval(tick, 500);
+    }
+
+    document.addEventListener('visibilitychange', syncCounter);
+    syncCounter();
+  })();
 
   /* ---------- live CP stats + heatmaps ---------- */
   const CF_HANDLE = 'devbineet';
